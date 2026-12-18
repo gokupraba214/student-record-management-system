@@ -6,7 +6,8 @@ require_login();
 $searchName = trim((string) ($_GET['name'] ?? ''));
 $sort = (string) ($_GET['sort'] ?? 'asc');
 $sort = in_array($sort, ['asc', 'desc'], true) ? $sort : 'asc';
-$maleOnly = ($_GET['gender'] ?? '') === 'Male';
+$gender = (string) ($_GET['gender'] ?? '');
+$gender = in_array($gender, ['Male', 'Female'], true) ? $gender : '';
 
 $sql = 'SELECT id, name, phone, email, state, gender FROM students';
 $conditions = [];
@@ -15,9 +16,9 @@ if ($searchName !== '') {
     $conditions[] = 'name LIKE :name';
     $parameters['name'] = '%' . $searchName . '%';
 }
-if ($maleOnly) {
+if ($gender !== '') {
     $conditions[] = 'gender = :gender';
-    $parameters['gender'] = 'Male';
+    $parameters['gender'] = $gender;
 }
 if ($conditions !== []) {
     $sql .= ' WHERE ' . implode(' AND ', $conditions);
@@ -53,9 +54,14 @@ require __DIR__ . '/includes/header.php';
                 <option value="desc"<?= $sort === 'desc' ? ' selected' : '' ?>>Descending (Z–A)</option>
             </select>
         </div>
-        <label class="checkbox-label" for="filter-male">
-            <input id="filter-male" name="gender" type="checkbox" value="Male"<?= $maleOnly ? ' checked' : '' ?>> Male only
-        </label>
+        <div class="form-group">
+            <label for="filter-gender">Filter by gender</label>
+            <select id="filter-gender" name="gender">
+                <option value=""<?= $gender === '' ? ' selected' : '' ?>>All genders</option>
+                <option value="Male"<?= $gender === 'Male' ? ' selected' : '' ?>>Male</option>
+                <option value="Female"<?= $gender === 'Female' ? ' selected' : '' ?>>Female</option>
+            </select>
+        </div>
         <button type="submit" class="button button-primary" id="search-submit">Search</button>
         <a class="button button-secondary" href="search-record.php" id="search-reset">Clear</a>
     </form>

@@ -55,7 +55,6 @@ def test_change_password_successfully(driver):
 
         password_change_attempted = True
 
-        # Verify successful password update
         WebDriverWait(driver, 10).until(
             EC.text_to_be_present_in_element(
                 (By.TAG_NAME, "body"),
@@ -64,7 +63,6 @@ def test_change_password_successfully(driver):
         )
 
     finally:
-        # Restore the original password
         if password_change_attempted:
             submit_password_change(
                 driver,
@@ -90,12 +88,14 @@ def test_new_password_less_than_8_characters(driver):
         "short"
     )
 
-    error = WebDriverWait(driver, 10).until(
-        EC.visibility_of_element_located(
-            (By.ID, "new-password-error")
+    WebDriverWait(driver, 10).until(
+        EC.text_to_be_present_in_element(
+            (By.ID, "new-password-error"),
+            "New password must be at least 8 characters."
         )
     )
 
+    error = driver.find_element(By.ID, "new-password-error")
     assert "New password must be at least 8 characters." in error.text
 
 
@@ -109,12 +109,14 @@ def test_confirm_password_less_than_8_characters(driver):
         "short"
     )
 
-    error = WebDriverWait(driver, 10).until(
-        EC.visibility_of_element_located(
-            (By.ID, "confirm-password-error")
+    WebDriverWait(driver, 10).until(
+        EC.text_to_be_present_in_element(
+            (By.ID, "confirm-password-error"),
+            "Confirmation password must be at least 8 characters."
         )
     )
 
+    error = driver.find_element(By.ID, "confirm-password-error")
     assert "Confirmation password must be at least 8 characters." in error.text
 
 
@@ -128,10 +130,12 @@ def test_password_mismatch(driver):
         "DifferentPass456"
     )
 
-    error = WebDriverWait(driver, 10).until(
-        EC.visibility_of_element_located(
-            (By.ID, "confirm-password-error")
+    WebDriverWait(driver, 10).until(
+        EC.text_to_be_present_in_element(
+            (By.ID, "confirm-password-error"),
+            "The passwords do not match."
         )
     )
 
+    error = driver.find_element(By.ID, "confirm-password-error")
     assert "The passwords do not match." in error.text

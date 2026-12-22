@@ -19,3 +19,22 @@ desktop.ini
 # IDE settings
 .vscode/
 .idea/
+
+# Python virtual environment
+automation-tests/.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Test reports
+automation-tests/reports/*.html
+
+# Python coverage files
+.coverage
+htmlcov/
+
+# Selenium temporary files
+geckodriver.log
+chromedriver.log

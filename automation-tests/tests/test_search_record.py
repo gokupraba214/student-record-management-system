@@ -21,22 +21,32 @@ def login_as_admin(driver):
 
 
 def get_student_rows(driver):
-    """Return actual student records, excluding the empty-state row."""
-    rows = driver.find_elements(
-        By.CSS_SELECTOR,
-        "#student-records-table tbody tr"
+    """Return student records as text data without stale WebElement references."""
+
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located(
+            (By.ID, "student-records-table")
+        )
     )
 
-    return [
-        row for row in rows
-        if row.get_attribute("id") != "no-records-message"
-    ]
+    return driver.execute_script("""
+        const rows = document.querySelectorAll(
+            '#student-records-table tbody tr'
+        );
+
+        return Array.from(rows)
+            .filter(row => !row.querySelector('#no-records-message'))
+            .map(row =>
+                Array.from(row.querySelectorAll('td'))
+                    .map(cell => cell.innerText.trim())
+            );
+    """)
 
 
 def get_student_names(driver):
     """Extract student names from the results table."""
     return [
-        row.find_elements(By.TAG_NAME, "td")[0].text
+        row[0]
         for row in get_student_rows(driver)
     ]
 
@@ -47,7 +57,6 @@ def test_search_button_displays_all_records(driver):
 
     driver.get(BASE_URL + "search-record.php")
 
-    # Leave the name search empty and click Search
     driver.find_element(By.ID, "search-submit").click()
 
     WebDriverWait(driver, 10).until(
@@ -56,23 +65,26 @@ def test_search_button_displays_all_records(driver):
 
     rows = get_student_rows(driver)
 
-    # Verify that records are displayed
     assert len(rows) > 0
 
-    # Verify that the displayed result count matches the table rows
-    result_count = driver.find_element(By.ID, "result-count").text
+    result_count = driver.find_element(
+        By.ID, "result-count"
+    ).text
 
-    assert result_count.startswith(str(len(rows)))
+    displayed_count = int(result_count.split()[0])
+
+    assert displayed_count == len(rows)
 
 
 def test_search_student_by_name(driver):
-    """Test searching for student records by name."""
+    """Test searching by name and displaying all matching student data."""
     login_as_admin(driver)
 
     driver.get(BASE_URL + "search-record.php")
 
-    search_input = driver.find_element(By.ID, "search-name")
-    search_input.send_keys("Test Student")
+    driver.find_element(
+        By.ID, "search-name"
+    ).send_keys("Test Student")
 
     driver.find_element(By.ID, "search-submit").click()
 
@@ -80,10 +92,21 @@ def test_search_student_by_name(driver):
         EC.url_contains("name=Test")
     )
 
+    rows = get_student_rows(driver)
     names = get_student_names(driver)
 
-    assert len(names) > 0
-    assert all("Test Student" in name for name in names)
+    assert len(rows) > 0
+
+    assert all(
+        "Test Student" in name
+        for name in names
+    )
+
+    for row in rows:
+        assert len(row) == 6
+
+        for column in row[:5]:
+            assert column.strip() != ""
 
 
 def test_search_name_and_sort_ascending(driver):
@@ -92,10 +115,10 @@ def test_search_name_and_sort_ascending(driver):
 
     driver.get(BASE_URL + "search-record.php")
 
-    # Search using a keyword
-    driver.find_element(By.ID, "search-name").send_keys("a")
+    driver.find_element(
+        By.ID, "search-name"
+    ).send_keys("a")
 
-    # Select ascending order
     Select(
         driver.find_element(By.ID, "sort-order")
     ).select_by_value("asc")
@@ -110,11 +133,15 @@ def test_search_name_and_sort_ascending(driver):
 
     assert len(names) > 0
 
-    # Every result must contain the search keyword
-    assert all("a" in name.casefold() for name in names)
+    assert all(
+        "a" in name.casefold()
+        for name in names
+    )
 
-    # Verify alphabetical ascending order
-    assert names == sorted(names, key=str.casefold)
+    assert names == sorted(
+        names,
+        key=str.casefold
+    )
 
 
 def test_search_name_and_sort_descending(driver):
@@ -123,10 +150,10 @@ def test_search_name_and_sort_descending(driver):
 
     driver.get(BASE_URL + "search-record.php")
 
-    # Search using a keyword
-    driver.find_element(By.ID, "search-name").send_keys("a")
+    driver.find_element(
+        By.ID, "search-name"
+    ).send_keys("a")
 
-    # Select descending order
     Select(
         driver.find_element(By.ID, "sort-order")
     ).select_by_value("desc")
@@ -141,10 +168,11 @@ def test_search_name_and_sort_descending(driver):
 
     assert len(names) > 0
 
-    # Every result must contain the search keyword
-    assert all("a" in name.casefold() for name in names)
+    assert all(
+        "a" in name.casefold()
+        for name in names
+    )
 
-    # Verify alphabetical descending order
     assert names == sorted(
         names,
         key=str.casefold,
@@ -171,7 +199,11 @@ def test_sort_students_ascending(driver):
     names = get_student_names(driver)
 
     assert len(names) > 0
-    assert names == sorted(names, key=str.casefold)
+
+    assert names == sorted(
+        names,
+        key=str.casefold
+    )
 
 
 def test_sort_students_descending(driver):
@@ -221,7 +253,5 @@ def test_filter_students_by_male_gender(driver):
 
     assert len(rows) > 0
 
-    # Verify every displayed record has Male gender
     for row in rows:
-        columns = row.find_elements(By.TAG_NAME, "td")
-        assert columns[4].text == "Male"
+        assert row[4] == "Male"
